@@ -31,31 +31,37 @@
 <#-- @formatter:off -->
 package ${package}.world.features;
 
-public record StructureFeature(Identifier structure, boolean randomRotation, boolean randomMirror, HolderSet<Block> ignoredBlocks, Vec3i offset) implements Feature {
-	public static final DeferredRegister<MapCodec<? extends Feature>> REGISTRY = DeferredRegister.create(Registries.FEATURE_TYPE, ${JavaModName}.MODID);
-	public static final DeferredHolder<MapCodec<? extends Feature>, MapCodec<? extends Feature>> STRUCTURE_FEATURE = REGISTRY.register("structure_feature", () -> StructureFeature.CODEC);
-
-	public static final MapCodec<StructureFeature> CODEC = RecordCodecBuilder.mapCodec(builder -> builder.group(
-		Identifier.CODEC.fieldOf("structure").forGetter(StructureFeature::structure),
-		Codec.BOOL.fieldOf("random_rotation").orElse(false).forGetter(StructureFeature::randomRotation),
-		Codec.BOOL.fieldOf("random_mirror").orElse(false).forGetter(StructureFeature::randomMirror),
-		RegistryCodecs.holderSet(Registries.BLOCK).fieldOf("ignored_blocks").forGetter(StructureFeature::ignoredBlocks),
-		Vec3i.offsetCodec(48).optionalFieldOf("offset", Vec3i.ZERO).forGetter(StructureFeature::offset)
-	).apply(builder, StructureFeature::new));
-
-	@Override public MapCodec<StructureFeature> codec() {
-		return CODEC;
+public class StructureFeature extends Feature<StructureFeature.Configuration> {
+	public record Configuration(Identifier structure, boolean randomRotation, boolean randomMirror, HolderSet<Block> ignoredBlocks, Vec3i offset) implements FeatureConfiguration {
+		public static final Codec<Configuration> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+			Identifier.CODEC.fieldOf("structure").forGetter(Configuration::structure),
+			Codec.BOOL.fieldOf("random_rotation").orElse(false).forGetter(Configuration::randomRotation),
+			Codec.BOOL.fieldOf("random_mirror").orElse(false).forGetter(Configuration::randomMirror),
+			RegistryCodecs.homogeneousList(Registries.BLOCK).fieldOf("ignored_blocks").forGetter(Configuration::ignoredBlocks),
+			Vec3i.offsetCodec(48).optionalFieldOf("offset", Vec3i.ZERO).forGetter(Configuration::offset)
+		).apply(instance, Configuration::new));
 	}
 
-	@Override public boolean place(WorldGenLevel worldGenLevel, ChunkGenerator chunkGenerator, RandomSource random, BlockPos origin) {
-		Rotation rotation = this.randomRotation ? Rotation.getRandom(random) : Rotation.NONE;
-		Mirror mirror = this.randomMirror ? Mirror.values()[random.nextInt(2)] : Mirror.NONE;
+	public static final DeferredRegister<Feature<?>> REGISTRY = DeferredRegister.create(Registries.FEATURE, ${JavaModName}.MODID);
+	public static final DeferredHolder<Feature<?>, StructureFeature> STRUCTURE_FEATURE = REGISTRY.register("structure_feature", StructureFeature::new);
+
+	public StructureFeature() {
+		super(Configuration.CODEC);
+	}
+
+	@Override public boolean place(FeaturePlaceContext<Configuration> context) {
+		Configuration config = context.config();
+		WorldGenLevel worldGenLevel = context.level();
+		RandomSource random = context.random();
+		BlockPos origin = context.origin();
+		Rotation rotation = config.randomRotation() ? Rotation.getRandom(random) : Rotation.NONE;
+		Mirror mirror = config.randomMirror() ? Mirror.values()[random.nextInt(2)] : Mirror.NONE;
 		// Load the structure template
-		StructureTemplateManager structureManager = worldGenLevel.getLevel().getServer().getStructureTemplateManager();
-		StructureTemplate template = structureManager.getOrCreate(this.structure);
+		StructureTemplateManager structureManager = worldGenLevel.getLevel().getServer().getStructureManager();
+		StructureTemplate template = structureManager.getOrCreate(config.structure());
 		StructurePlaceSettings placeSettings = new StructurePlaceSettings().setRotation(rotation).setMirror(mirror).setRandom(random).setIgnoreEntities(false)
-				.addProcessor(new BlockIgnoreProcessor(this.ignoredBlocks.stream().map(Holder::value).toList()));
-		BlockPos placePos = origin.offset(StructureTemplate.calculateRelativePosition(placeSettings, new BlockPos(this.offset.getX(), this.offset.getY(), this.offset.getZ())));
+				.addProcessor(new BlockIgnoreProcessor(config.ignoredBlocks().stream().map(Holder::value).toList()));
+		BlockPos placePos = origin.offset(StructureTemplate.calculateRelativePosition(placeSettings, new BlockPos(config.offset().getX(), config.offset().getY(), config.offset().getZ())));
 		template.placeInWorld(worldGenLevel, placePos, placePos, placeSettings, random, 2);
 		return true;
 	}

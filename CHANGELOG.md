@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.3-1.0.10.1306-beta
+
+### Fixes
+Fixed 20 bugs.
+- Generated workspaces using custom features, structure features, environment colors, sky rendering, key mappings, entity state fields, portal setup, or schematic placement referenced APIs that are absent or incompatible in NeoForge 26.2.
+- Tree growing and world feature placement procedures resolved configured features through an incorrect registry.
+- Datapack element pickers offered removed blocks, entities, and particles.
+
 ## 2026.3-1.0.9.125-beta
 
 ### New Content

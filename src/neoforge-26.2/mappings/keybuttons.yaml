@@ -56,8 +56,8 @@ L: InputConstants.KEY_L
 LCONTROL: InputConstants.KEY_LCONTROL
 LEFT: InputConstants.KEY_LEFT
 LSHIFT: InputConstants.KEY_LSHIFT
-LWIN: InputConstants.KEY_LGUI
-RWIN: InputConstants.KEY_RGUI
+LWIN: InputConstants.KEY_LSUPER
+RWIN: InputConstants.KEY_RSUPER
 MOUSELEFT: InputConstants.MOUSE_BUTTON_LEFT
 MOUSERIGHT: InputConstants.MOUSE_BUTTON_RIGHT
 MOUSEMIDDLE: InputConstants.MOUSE_BUTTON_MIDDLE

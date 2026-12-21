@@ -34,29 +34,27 @@
 package ${package}.world.features;
 
 <@javacompress>
-public record ${name}Feature(Holder<Feature> feature) implements Feature {
-	public static final MapCodec<${name}Feature> CODEC = RecordCodecBuilder.mapCodec(
-			builder -> builder.group(Feature.CODEC.fieldOf("feature").forGetter(${name}Feature::feature))
-			.apply(builder, ${name}Feature::new));
-
-	@Override public MapCodec<${name}Feature> codec() {
-		return CODEC;
+public class ${name}Feature extends Feature<${name}Feature.Configuration> {
+	public record Configuration(ConfiguredFeature<?, ?> feature) implements FeatureConfiguration {
+		public static final Codec<Configuration> CODEC = RecordCodecBuilder.create(
+				builder -> builder.group(ConfiguredFeature.DIRECT_CODEC.fieldOf("feature").forGetter(Configuration::feature))
+				.apply(builder, Configuration::new));
 	}
 
-	@Override public Stream<Holder<Feature>> getSubFeatures() {
-		return Stream.of(this.feature);
+	public ${name}Feature() {
+		super(Configuration.CODEC);
 	}
 
-	@Override public boolean place(WorldGenLevel world, ChunkGenerator chunkGenerator, RandomSource random, BlockPos origin) {
+	@Override public boolean place(FeaturePlaceContext<Configuration> context) {
 		<#if hasProcedure(data.generateCondition)>
-		int x = origin.getX();
-		int y = origin.getY();
-		int z = origin.getZ();
+		int x = context.origin().getX();
+		int y = context.origin().getY();
+		int z = context.origin().getZ();
 		if (!<@procedureOBJToConditionCode data.generateCondition/>)
 			return false;
 		</#if>
 
-		Feature toPlace = this.feature.value();
-		return toPlace.place(world, chunkGenerator, random, origin);
+		ConfiguredFeature<?, ?> toPlace = context.config().feature();
+		return toPlace.place(context.level(), context.chunkGenerator(), context.random(), context.origin());
 	}
 }</@javacompress>

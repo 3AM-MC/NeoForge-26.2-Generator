@@ -1,1 +1,1 @@
-/*@int*/(${input$entity}.getInvulnerableTime())
+/*@int*/(${input$entity}.invulnerableTime)
