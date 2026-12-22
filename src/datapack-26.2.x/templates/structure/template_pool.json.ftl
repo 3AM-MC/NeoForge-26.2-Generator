@@ -20,7 +20,7 @@
               "processor_type": "minecraft:block_ignore",
               "blocks": [
                 <#list part.ignoredBlocks as block>
-                "${mappedMCItemToRegistryName(block)}"<#sep>,
+                ${mappedMCItemToBlockStateJSON(block)}<#sep>,
                 </#list>
               ]
             }

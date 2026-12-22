@@ -4,7 +4,7 @@
   "criteria": {
     "has_the_recipe": {
       "conditions": {
-        "recipes": "${data.getNamespace()}:${data.getName()}"
+        "recipe": "${data.getNamespace()}:${data.getName()}"
       },
       "trigger": "minecraft:recipe_unlocked"
     },

@@ -47,6 +47,7 @@ public class ${name}Feature extends Feature<${name}Feature.Configuration> {
 
 	@Override public boolean place(FeaturePlaceContext<Configuration> context) {
 		<#if hasProcedure(data.generateCondition)>
+		WorldGenLevel world = context.level();
 		int x = context.origin().getX();
 		int y = context.origin().getY();
 		int z = context.origin().getZ();

@@ -108,6 +108,12 @@ public class ${getClassName()}Block extends ${getBlockClass(data.blockBase)}
 	</#if>
 
 	<#if data.hasGravity>
+	public static final MapCodec<${getClassName()}Block> CODEC = simpleCodec(${getClassName()}Block::new);
+
+@Override
+public MapCodec<${getClassName()}Block> codec() {
+    return CODEC;
+}
 	@Override public int getDustColor(BlockState blockstate, BlockGetter world, BlockPos pos) {
 		return blockstate.getMapColor(world, pos).col;
 	}
@@ -203,7 +209,7 @@ public class ${getClassName()}Block extends ${getBlockClass(data.blockBase)}
 		</#if>
 		<#if data.blockBase?has_content && data.blockBase == "Leaves">
 			.isSuffocating((bs, br, bp) -> false)
-			.isViewBlocking((bs, br, bp, aabb) -> false)
+			.isViewBlocking((bs, br, bp) -> false)
 		</#if>
 		<#if var_extends_class! == "WallSignBlock" || var_extends_class! == "WallHangingSignBlock">
 			.overrideLootTable(${JavaModName}Blocks.${REGISTRYNAME}.get().getLootTable())
