@@ -7,9 +7,16 @@ plugins {
     id 'base'
 }
 
-def pluginManifest = new JsonSlurper().parse(file('plugin.json'))
+def pluginManifestTemplate = file('plugin.json').getText('UTF-8')
+def pluginVersion = providers.gradleProperty('pluginVersion').getOrNull()
+if (!pluginVersion) {
+    throw new GradleException('pluginVersion is missing from gradle.properties')
+}
+if (!pluginManifestTemplate.contains('${pluginVersion}')) {
+    throw new GradleException('plugin.json must reference the pluginVersion placeholder')
+}
+def pluginManifest = new JsonSlurper().parseText(pluginManifestTemplate.replace('${pluginVersion}', pluginVersion))
 def pluginId = pluginManifest.id
-def pluginVersion = pluginManifest.info.version
 version = pluginVersion
 
 def versionMatcher = pluginVersion =~ /^(\d{4}\.\d+)-(\d+)\.(\d+)\.(\d+)\.(\d+)(-beta)?$/
@@ -19,8 +26,26 @@ if (!versionMatcher.matches()) {
 
 def zipFileName = "${pluginId}.zip"
 def archiveFile = layout.buildDirectory.file("dist/${zipFileName}")
+def expandedPluginManifestDir = layout.buildDirectory.dir('generated/plugin-manifest')
 
 def generatorFlavors = ['datapack-26.2.x', 'neoforge-26.2', 'resourcepack-26.2.x']
+
+tasks.register('expandPluginJson') {
+    group = 'build'
+    description = 'Expands plugin metadata with the version from gradle.properties.'
+    inputs.file('plugin.json')
+    inputs.property('pluginVersion', pluginVersion)
+    outputs.dir(expandedPluginManifestDir)
+
+    doLast {
+        def outputDir = expandedPluginManifestDir.get().asFile
+        outputDir.mkdirs()
+        new File(outputDir, 'plugin.json').setText(
+                pluginManifestTemplate.replace('${pluginVersion}', pluginVersion),
+                'UTF-8'
+        )
+    }
+}
 
 tasks.register('validatePlugin') {
     group = 'verification'
@@ -204,14 +229,17 @@ tasks.register('validatePlugin') {
 tasks.register('pluginZip', Zip) {
     group = 'build'
     description = 'Builds the installable MCreator generator plugin archive.'
-    dependsOn tasks.named('validatePlugin')
+    dependsOn tasks.named('validatePlugin'), tasks.named('expandPluginJson')
     archiveFileName = zipFileName
     destinationDirectory = layout.buildDirectory.dir('dist')
 
     from(projectDir) {
-        include 'plugin.json'
         include 'LICENSE'
         include 'apis/**'
+    }
+
+    from(expandedPluginManifestDir) {
+        include 'plugin.json'
     }
 
     from('src') {

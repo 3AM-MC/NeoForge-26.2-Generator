@@ -23,6 +23,7 @@ pluginManagement {
 
     def timeoutMs = 2000
     def cacheTtlMs = 30L * 60L * 1000L
+    def fallbackCacheTtlMs = 30L * 1000L
     def probe = { String url ->
         java.net.HttpURLConnection connection = null
         def stream = null
@@ -70,14 +71,6 @@ pluginManagement {
         }
     }
 
-    def probeLatency = { String url ->
-        long started = System.nanoTime()
-        if (probe(url) < 0L) {
-            return -1L
-        }
-        return (System.nanoTime() - started) / 1000000L
-    }
-
     def officialEndpoints = [
             'https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml',
             'https://repo.maven.apache.org/maven2/org/slf4j/slf4j-api/maven-metadata.xml',
@@ -97,22 +90,22 @@ pluginManagement {
             [name: 'NeoForgedCDN', url: 'https://neoforged.forgecdn.net/releases/net/neoforged/neoforge/maven-metadata.xml']
     ]
 
-    def bestCandidate = { List candidates ->
-        def hits = []
-        candidates.each { candidate ->
-            long latency = probeLatency(candidate.url)
-            if (latency >= 0L) {
-                hits.add([name: candidate.name, latency: latency])
+    def probeResults = [:]
+    def probeUrl = { String url ->
+        if (!probeResults.containsKey(url)) {
+            probeResults[url] = probe(url) >= 0L
+        }
+        return probeResults[url]
+    }
+    def firstHealthyCandidate = { List candidates ->
+        for (def candidate : candidates) {
+            if (probeUrl(candidate.url)) {
+                return candidate
             }
         }
-        if (hits.isEmpty()) {
-            return null
-        }
-        return hits.sort { left, right -> left.latency <=> right.latency }.first()
+        return null
     }
 
-    def locale = java.util.Locale.getDefault()
-    def localeRegion = (locale.country in ['RU', 'BY', 'KZ'] || locale.language == 'ru') ? 'ru' : 'cn'
     def cacheFile = new java.io.File(settings.gradle.gradleUserHomeDir,
             'caches/generator-26.2/network-profile.properties')
 
@@ -125,9 +118,14 @@ pluginManagement {
                 def cached = (properties.getProperty('profile') ?: '')
                         .trim()
                         .toLowerCase(java.util.Locale.ROOT)
+                def cachedSource = (properties.getProperty('source') ?: 'probed')
+                        .trim()
+                        .toLowerCase(java.util.Locale.ROOT)
                 long timestamp = Long.parseLong(properties.getProperty('timestamp') ?: '0')
                 long age = System.currentTimeMillis() - timestamp
-                if (cached in ['official', 'cn', 'ru'] && age >= 0L && age <= cacheTtlMs) {
+                long ttlMs = cachedSource == 'fallback' ? fallbackCacheTtlMs : cacheTtlMs
+                if (cached in ['official', 'cn', 'ru'] && cachedSource in ['probed', 'fallback']
+                        && age >= 0L && age <= ttlMs) {
                     cachedProfile = cached
                 }
             }
@@ -145,7 +143,7 @@ pluginManagement {
         } else {
             boolean officialReachable = true
             for (def endpoint : officialEndpoints) {
-                if (probeLatency(endpoint) < 0L) {
+                if (!probeUrl(endpoint)) {
                     officialReachable = false
                     break
                 }
@@ -155,26 +153,19 @@ pluginManagement {
                 profile = 'official'
                 profileSource = 'probed'
             } else {
-                def cnCandidate = bestCandidate(cnCandidates)
-                def ruCandidate = bestCandidate(ruCandidates)
-                if (cnCandidate == null && ruCandidate == null) {
-                    profile = 'official'
-                    profileSource = 'fallback'
-                } else if (cnCandidate == null) {
-                    profile = 'ru'
-                    profileSource = 'probed'
-                } else if (ruCandidate == null) {
+                def cnCandidate = firstHealthyCandidate(cnCandidates)
+                if (cnCandidate != null) {
                     profile = 'cn'
-                    profileSource = 'probed'
-                } else if (cnCandidate.latency < ruCandidate.latency) {
-                    profile = 'cn'
-                    profileSource = 'probed'
-                } else if (ruCandidate.latency < cnCandidate.latency) {
-                    profile = 'ru'
                     profileSource = 'probed'
                 } else {
-                    profile = localeRegion
-                    profileSource = 'probed'
+                    def ruCandidate = firstHealthyCandidate(ruCandidates)
+                    if (ruCandidate != null) {
+                        profile = 'ru'
+                        profileSource = 'probed'
+                    } else {
+                        profile = 'official'
+                        profileSource = 'fallback'
+                    }
                 }
             }
 
@@ -182,6 +173,7 @@ pluginManagement {
                 cacheFile.parentFile?.mkdirs()
                 def properties = new java.util.Properties()
                 properties.setProperty('profile', profile)
+                properties.setProperty('source', profileSource)
                 properties.setProperty('timestamp', Long.toString(System.currentTimeMillis()))
                 cacheFile.withOutputStream {
                     properties.store(it, 'NeoForge generator network profile')

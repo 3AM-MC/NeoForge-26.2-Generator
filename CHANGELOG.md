@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.3-1.0.11.1309-beta
+
+### Changes
+- Automatic repository selection checks endpoints once in a fixed order and stops at the first healthy candidate.
+- When every endpoint fails during automatic selection, official repositories are rechecked after 30 seconds.
+
 ## 2026.3-1.0.10.1306-beta
 
 ### Fixes
