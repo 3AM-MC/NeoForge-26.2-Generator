@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026.3-1.0.12.1321-beta
+
+### Fixes
+
+Fixed 10 bugs.
+
+- Biome-entered advancement triggers failed to load because their location conditions did not match the format required by Minecraft 26.2.
+- Recipe-crafted advancement triggers failed to load because their recipe condition used an invalid field.
+- Recipe-unlocked triggers and recipe unlocking advancements failed to load because their recipe conditions used an invalid field.
+- Custom dimensions with a straw bed rule failed to load their dimension type because the rule is no longer supported.
+- Structure template pools with ignored blocks failed to load because their block lists did not contain valid block states.
+- Generated blocks with gravity support could not compile because they were missing the block codec required by Minecraft 26.2.
+- Generated leaves blocks could not compile because they used an outdated view-blocking callback.
+- Generated ore generation features failed to load because their configuration and targets did not match the Minecraft 26.2 ore feature format.
+- Generated custom features with a generation condition procedure could not compile.
+- Biome spawn modifiers for generated entities failed to load because their spawn counts used a removed format.
+
 ## 2026.3-1.0.11.1309-beta
 
 ### Changes
