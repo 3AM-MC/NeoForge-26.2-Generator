@@ -15,14 +15,7 @@
   "spawners": {
     "type": "${modid}:${registryname}",
     "weight": ${data.spawningProbability},
-    <#if data.minNumberOfMobsPerGroup == data.maxNumberOfMobsPerGroup>
-    "count": ${data.minNumberOfMobsPerGroup}
-    <#else>
-    "count": {
-      "type": "minecraft:uniform",
-      "min_inclusive": ${data.minNumberOfMobsPerGroup},
-      "max_inclusive": ${data.maxNumberOfMobsPerGroup}
-    }
-    </#if>
+    "minCount": ${data.minNumberOfMobsPerGroup},
+    "maxCount": ${data.maxNumberOfMobsPerGroup}
   }
 }
