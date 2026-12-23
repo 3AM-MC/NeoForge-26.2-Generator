@@ -78,3 +78,9 @@
         </#if>
     </#if>
 </#function>
+
+<#function mappedMCItemToBlockStateJSON mappedBlock>
+    <#-- Block states use "Name" and an optional "Properties" map; a state without properties resolves to the block's default state. -->
+    <#-- Tags cannot be converted to a single block state, so they fall back to air like any other non-block mapping. -->
+    <#return '{ "Name": "' + mappedMCItemToRegistryName(mappedBlock) + '" }'>
+</#function>
